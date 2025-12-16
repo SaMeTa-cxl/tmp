@@ -1,0 +1,104 @@
+# PCB Parameter Extraction Pipeline Configuration
+# This file contains all configurable parameters for the pipeline
+
+# OpenAI API Configuration
+openai:
+  # API key (can also be set via OPENAI_API_KEY environment variable)
+  # Recommended: Set via environment variable for security
+  api_key: "gpustack_dc40c6a75874f2b6_e2252f58df7c78ab707946c03e17f177"  # Set your API key here or via environment variable
+  model: "Qwen3-32B-1"  # Default model for LLM calls (OpenAI-compatible API)
+  base_url: "http://1.95.3.91:9090/v1"  # Custom base URL for OpenAI-compatible APIs
+  temperature: null  # Optional: temperature for generation (0.0-2.0). If null, uses model's default temperature from model configuration
+  max_tokens: null  # Optional: maximum tokens for generation
+  no_think: true  # Optional: enable no_think mode (disable thinking process for Qwen models)
+
+# Chroma Vector Store Configuration
+chroma:
+  persist_directory: "storage/chroma"  # Directory to store Chroma database
+  collection_name: "pcb_docs"  # Collection name for documents
+  result_key: "chroma_results"  # Key to store Chroma results
+
+# Text Processing Configuration
+text_processing:
+  chunk_size: 2048  # Size of text chunks for splitting
+  chunk_overlap: 256  # Overlap between chunks
+  min_chunk_size: 1024  # Minimum size of text chunks (smaller chunks will be merged)
+  # Tokenizer Configuration
+  tokenizer_local_path: tokenizer/qwen3  # Local path to Qwen3-32B tokenizer (e.g., "tokenizer/qwen3" or absolute path)
+  # If null, will try to find tokenizer at: tokenizer/qwen3 (relative to project root)
+
+# Retrieval Configuration
+retrieval:
+  bm25:
+    top_k: 2  # Number of top results from BM25 retrieval
+    source_key: "chunks"  # Key in payload containing documents
+    query_key: "query"  # Key in payload containing query
+    result_key: "bm25_results"  # Key to store BM25 results
+  
+  # Embedding API Configuration (for Chroma vector search)
+  embedding:
+    base_url: "http://192.168.140.45:9090/v1"  # Base URL for embedding API
+    api_key: "gpustack_01eb198034c276cf_49624abe44e912468fc1eef53382c1d4"  # API key (can also be set via EMBEDDING_API_KEY env var)
+    model: "Qwen3-Embedding-0.6B"  # Embedding model name
+    top_k: 10  # Optional: limit number of results for embedding operations (null = no limit)
+  # Rerank API Configuration (for Chroma result reranking)
+  rerank:
+    base_url: "http://192.168.140.45:9090/v1"  # Base URL for rerank API
+    api_key: "gpustack_01eb198034c276cf_49624abe44e912468fc1eef53382c1d4"  # API key (can also be set via RERANK_API_KEY env var)
+    model: "Qwen3-Reranker-4B"  # Rerank model name
+    top_n: 2  # Number of top results after reranking (null = use all results)
+
+# Compression Configuration
+compression:
+  max_context: 4  # Maximum number of context chunks to use
+  # system_prompt: Not used - model uses its default system prompt
+  default_instructions: |
+    Analyze the provided context documents to extract the requested PCB parameter.
+    Provide your reasoning process, direct quotes from the source documents with citations (e.g., [1], [2]), and the extracted value or conclusion.
+    Do not format as JSON or structured data - just provide clear reasoning and citations.
+
+# Format Conversion Configuration
+format:
+  default_format: "json"  # Only JSON format is supported
+  allowed_formats:
+    - "json"
+  # system_prompt: Not used - model uses its default system prompt
+
+# Logging Configuration
+logging:
+  level: "DEBUG"  # Log level: DEBUG, INFO, WARNING, ERROR, CRITICAL
+  file: logs/test.log  # Optional: path to log file (e.g., "logs/pipeline.log")
+  format: "%(asctime)s - %(name)s - %(levelname)s - [%(filename)s:%(lineno)d] - %(message)s"
+  date_format: "%Y-%m-%d %H:%M:%S"
+
+# Pipeline Execution Configuration
+pipeline:
+  # Default prompt version to use
+  prompt_version: "latest"
+  
+  # Whether to skip knowledge base construction if it already exists
+  skip_knowledge_stage_default: false
+  
+  # Performance settings
+  parallel_processing_default: true  # Enable parallel parameter processing
+  max_parallel_default: 8  # Maximum concurrent parameter processing (1-64)
+
+# MinIO Configuration
+minio:
+  endpoint: "192.168.140.5:19000"  # MinIO server endpoint
+  access_key: "minioadmin"  # MinIO access key (can also be set via MINIO_ACCESS_KEY env var)
+  secret_key: "minioadmin"  # MinIO secret key (can also be set via MINIO_SECRET_KEY env var)
+  secure: false  # Whether to use HTTPS (default: false)
+
+# Results Output Configuration
+results:
+  directory: "results"  # Directory to save pipeline results (JSON files)
+
+# MLflow Tracking Configuration
+mlflow:
+  enabled: true  # Enable/disable MLflow tracking
+  tracking_uri: "http://192.168.140.45:5000"  # MLflow tracking server URI (can also be set via MLFLOW_TRACKING_URI env var)
+  experiment_name: "PCB_Extraction"  # Default experiment name (can also be set via MLFLOW_EXPERIMENT_NAME env var)
+  run_name_template: "{task_name}"  # Run name template, {task_name} will be replaced with actual task_name (can also be set via MLFLOW_RUN_NAME env var)
+  pipeline_tag: "pcb_parameter_extraction"  # Tag to identify the pipeline in MLflow
+

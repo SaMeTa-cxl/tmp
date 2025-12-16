@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  pcb-llm:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pcb-llm-api
+    ports:
+      - "8000:8000"
+    environment:
+      # OpenAI API Configuration
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-sk-wtxbbfuxvrxesrobaqnuqgmyosahhcswqklrwurinhywwuxo}
+      - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.siliconflow.cn/v1}
+      - OPENAI_MODEL=${OPENAI_MODEL:-deepseek-ai/DeepSeek-V3.1-Terminus}
+      - OPENAI_NO_THINK=${OPENAI_NO_THINK:-true}
+      
+      # Chroma Configuration
+      - CHROMA_PERSIST_DIRECTORY=/app/storage/chroma
+      - CHROMA_COLLECTION_NAME=pcb_docs
+      
+      # MinIO Configuration
+      - MINIO_ENDPOINT=${MINIO_ENDPOINT:-10.97.87.11:19000}
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:-minioadmin}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:-minioadmin}
+      - MINIO_BUCKET=${MINIO_BUCKET:-test}
+      
+      # Logging
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - LOG_FILE=/app/logs/app.log
+      
+      # Python
+      - PYTHONUNBUFFERED=1
+      - ANONYMIZED_TELEMETRY=False
+      - CHROMA_TELEMETRY_DISABLED=True
+    volumes:
+      # Persist Chroma database
+      - ./storage:/app/storage
+      # Persist logs
+      - ./logs:/app/logs
+      # Persist results
+      - ./results:/app/results
+      # Mount config file (optional, for easy configuration changes)
+      - ./config.yaml:/app/config.yaml:ro
+      # Mount tokenizer if available locally
+      - ./tokenizer:/app/tokenizer:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - pcb-llm-network
+
+networks:
+  pcb-llm-network:
+    driver: bridge
+

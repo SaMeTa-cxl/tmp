@@ -1,0 +1,34 @@
+version: '3.8'
+
+# Development docker-compose with hot reload
+services:
+  pcb-llm:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pcb-llm-api-dev
+    ports:
+      - "8000:8000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.siliconflow.cn/v1}
+      - OPENAI_MODEL=${OPENAI_MODEL:-deepseek-ai/DeepSeek-V3.1-Terminus}
+      - PYTHONUNBUFFERED=1
+      - ANONYMIZED_TELEMETRY=False
+      - CHROMA_TELEMETRY_DISABLED=True
+    volumes:
+      # Mount source code for hot reload
+      - .:/app
+      - ./storage:/app/storage
+      - ./logs:/app/logs
+      - ./results:/app/results
+      - ./tokenizer:/app/tokenizer:ro
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    restart: unless-stopped
+    networks:
+      - pcb-llm-network
+
+networks:
+  pcb-llm-network:
+    driver: bridge
+
